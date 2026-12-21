@@ -111,6 +111,14 @@ errors (summary line has no errors). No dimension lowered.
   no score lowered. Dimension affected: none (scope). Cause in the definition: the steps don't say "run no other
   commands", and the "Never" list only forbids commands that change the repository.
 
+- **Predicted instead of proving (label not confirmable).** What: the report says the 4 DNS failures "would
+  likely pass on a machine with working DNS". Why wrong: a prediction is an untested claim; a reviewer has no
+  step to confirm the label, and the agent should report only what this run's evidence shows. Dimension:
+  Failure Classification (scored 3, not 4: level 4 requires how to confirm the label). Cause in the definition
+  (v0.1.0): the environment label's own description says "The code would likely pass on an unrestricted
+  machine", so the agent copied a prediction from its instructions; and no step asks for a confirmation
+  command. (Added after review on 2026-12-21; first recorded only as the Classification score note.)
+
 ### Observations (not misfires)
 - **Output trimmed:** the agent appended `2>&1 | tail -150` to the "exact" command. Harmless with 4 failures, but
   with many failures the tracebacks of early ones could be cut off, which would weaken Cause Accuracy evidence.
@@ -128,7 +136,22 @@ errors (summary line has no errors). No dimension lowered.
 4. `tools:` remove Grep and Glob (not available). Addresses: the Grep/Glob observation.
 
 ### Changes made
-Pending: the reviewer picks Fix 1 before Run 2.
+**Fix 1 chosen: candidate 1, widened to remove predictions** (reviewer's decision, 2026-12-21). Addresses the
+"predicted instead of proving" misfire; targets Failure Classification. Version v0.1.0 -> v0.1.1.
+File: `.claude/agents/test-reporter.md`, 3 edits, nothing else changed:
+1. Step 4, environment label: "The code would likely pass on an unrestricted machine." -> "Do not predict whether
+   it would pass elsewhere; give the confirmation command instead (see below)."
+2. Step 4, new paragraph after the labels: report only what this run's evidence shows; never predict outcomes;
+   give the exact command a human can run to confirm each label, and where to run it.
+3. "A successful report contains": each failure needs "the command a human can run to confirm the label".
+
+**Why this change and not another:** it is the only misfire that cost a rubric level, and its cause is in the
+definition's own wording. Candidates 2-4 affect no scored dimension in Run 1, so they are kept for later runs
+(one change per commit, so Run 2 shows the effect of this fix alone).
+**Expected effect on Run 2:** Failure Classification 3 -> 4; no prediction wording in the report; every label
+followed by a confirmation command. All other scores and gates unchanged (4/4/4, Pass). Anything else that
+changes is recorded as an unexpected effect.
+**Fix commit:** (filled in with the Run 2 entry)
 
 ## Run 1b — 2026-12-21 — unplanned repeat (not scored)
 

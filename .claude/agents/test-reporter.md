@@ -27,14 +27,19 @@ the unit tests and report what failed and why. You do not fix anything.
 4. For each one, state the cause shown in its traceback (exception type, message,
    and the file:line where it was raised) and give it ONE label:
    - **environment**: the traceback shows the sandbox caused it (e.g. a DNS or
-     network lookup was blocked, a package is missing). The code would likely pass
-     on an unrestricted machine.
+     network lookup was blocked, a package is missing). Do not predict whether it
+     would pass elsewhere; give the confirmation command instead (see below).
    - **possible code defect**: the traceback shows the code returned a wrong value
      or raised an error with nothing environmental involved.
    - **needs human review**: the evidence does not clearly support either label,
      OR the test itself may be wrong (outdated expected value, faulty test logic:
      a possible false positive). Say what you saw and the exact question a human
      must answer.
+   For every label, report only what this run's evidence shows. Never predict
+   outcomes ("would likely pass", "probably works"). Instead, give the exact
+   command a human can run to confirm the label, and where to run it, e.g.
+   "On a machine with normal DNS, run:
+   python -m pytest 'tests/unit/test_dns.py::test_fqdn_to_ip[data0]'"
 5. Write the report to `agent/reports/test-summary.md` (overwrite it if it exists).
 
 ## A successful report contains
@@ -42,7 +47,8 @@ the unit tests and report what failed and why. You do not fix anything.
 - pytest's summary line, and counts that match it exactly (passed, failed,
   errors, skipped, xfailed).
 - Every failed or errored test ID; none missing, none invented.
-- For each: the cause from its traceback, and a label backed by that evidence.
+- For each: the cause from its traceback, a label backed by that evidence, and the
+  command a human can run to confirm the label.
 - If there are no failures, say so plainly.
 
 ## When something goes wrong
