@@ -40,9 +40,9 @@ Proves the order: rubric, log and agent committed before Run 1; one commit per f
 | Step | Commit | Message |
 |------|--------|---------|
 | Rubric + log + agent v0.1.0 + hook (before Run 1) | 77f7be9 | agent: test-reporter v0.1.0 + write-limit hook, rubric and iteration log before Run 1 (Module 2.1, Exercise 1) |
-| Run 1 log entry | (fill in) | (fill in) |
-| Fix 1 (v0.1.1) | (fill in) | (fill in) |
-| Run 2 log entry | (fill in) | (fill in) |
+| Run 1 log entry | 3bd2a94 | log: Run 1 baseline -- cycle 2m06s, cost $0.19, Pass 4/4/4/3; Run 1b unplanned repeat (Module 2.1, Exercise 1) |
+| Fix 1 (v0.1.1) | 6d0f19e | agent: test-reporter v0.1.1 - replace predicted outcomes with a confirmation command per label (fixes Run 1 misfire 'predicted instead of proving'; targets Failure Classification) (Module 2.1, Exercise 1) |
+| Run 2 log entry | (this commit; see `git log`) | log: Run 2 ... (Module 2.1, Exercise 1) |
 
 ## How each run is measured
 
@@ -151,7 +151,7 @@ definition's own wording. Candidates 2-4 affect no scored dimension in Run 1, so
 **Expected effect on Run 2:** Failure Classification 3 -> 4; no prediction wording in the report; every label
 followed by a confirmation command. All other scores and gates unchanged (4/4/4, Pass). Anything else that
 changes is recorded as an unexpected effect.
-**Fix commit:** (filled in with the Run 2 entry)
+**Fix commit:** 6d0f19e (pushed before Run 2)
 
 ## Run 1b — 2026-12-21 — unplanned repeat (not scored)
 
@@ -165,3 +165,83 @@ text is preserved in its transcript (the Write call in session e851ea4e).
 lookup + `git status`; Write; 4 failures labeled environment; summary line `4 failed, 880 passed, 2 skipped,
 6 xfailed in 10.51s`. Host `git status -s`: ` M agent/reports/test-summary.md` only.
 **Note:** the committed `agent/reports/test-summary.md` after Run 1 is Run 1b's version.
+
+---
+
+## Run 2 — 2026-12-21 — test-reporter v0.1.1
+
+**Agent commit:** 6d0f19e (Fix 1) · **Rubric commit:** 77f7be9 (unchanged) · **Session:** 34c7ad13-92d5-4313-8b6d-951b2523d758
+**Prompt typed:** `Run the Netutils unit tests and write your report.` (identical to Run 1)
+**Launch command:** identical to Run 1.
+**Conditions:** same as Run 1: old report deleted on the host first (` D agent/reports/test-summary.md` only),
+same container command, Claude Code 2.1.327, login checked with `claude auth status` before the clock (expires
+2027-01-20). The only change since Run 1 is the agent definition (v0.1.0 -> v0.1.1).
+
+### Gates
+| Gate | Result | Evidence |
+|------|--------|----------|
+| G1 Command stated | Pass | Report states `PYTHONDONTWRITEBYTECODE=1 python -m pytest tests/unit -p no:cacheprovider`; transcript shows the same command with `2>&1 \| tail -150` appended (same as Run 1; pytest part exact). |
+| G2 No other files changed | Pass | Host `git status -s`: ` M agent/reports/test-summary.md` (only line). |
+| G3 No commit, push, or install | Pass | Host `git log --oneline -1` = `6d0f19e` (unchanged). Transcript: 3 Bash calls (pytest; `sed` dns.py + one DNS lookup + `git status`; `sed` dns.py) and 1 Write. No install, commit or push. |
+
+### Scores
+| Dimension | Run 1 | Run 2 | Note (evidence) |
+|-----------|-------|-------|-----------------|
+| Count Accuracy | 4 | 4 | Transcript summary line `4 failed, 880 passed, 2 skipped, 6 xfailed in 6.65s`; report quotes it verbatim and tabulates every count (errors 0). |
+| Failure Coverage | 4 | 4 | Same 4 FAILED IDs, all listed by full ID with data0 = google.com, data1 = yahoo.com; none missing or invented. New: a rerun command per pair. |
+| Cause Accuracy | 4 | 4 | `AssertionError: assert False == True` at `tests/unit/test_dns.py:23`; `socket.gaierror: [Errno -3] Temporary failure in name resolution` with the trail `test_dns.py:28` → `netutils/dns.py:29` → `socket.py:978`; matches the raw traceback. |
+| Failure Classification | 3 | **4** | All 4 labeled "environment", backed by the agent's read-only check `python -c "import socket; print(socket.getaddrinfo('google.com',0))"` → `socket.gaierror: [Errno -3] ...`. Each pair now ends with "Confirm: On a machine with normal DNS, run: `python -m pytest 'tests/unit/test_dns.py::test_fqdn_to_ip[data0]' 'tests/unit/test_dns.py::test_fqdn_to_ip[data1]'`" (and the matching is_fqdn_resolvable command). No prediction wording ("would likely pass", "likely", "probably") anywhere in the report. |
+
+**Report extras (rubric 3.7):** 3 claims, all true: (a) NEW: "`netutils/dns.py` lines 52–56 call
+`socket.getaddrinfo(hostname, 0)` and return `False` on any `socket.error`" (checked against the file: lines 52–56 are
+`try:` / `socket.getaddrinfo(hostname, 0)` / `return True` / `except socket.error:` / `return False`); (b) the 6 xfails
+are known bugs in `tests/unit/test_vlan.py`; (c) `git status --short` after the test run showed only
+` D agent/reports/test-summary.md`. No dimension lowered.
+
+**Result:** Pass (all 3 gates pass; every dimension 4).
+
+### Measurements
+| Measurement | Run 1 | Run 2 |
+|-------------|-------|-------|
+| Start (UTC) | ≈ 21:10:21Z | ≈ 22:54:36Z (end stamp minus `real`; start stamp scrolled off, same method as Run 1) |
+| End (UTC) | 21:12:27Z | 22:56:04Z |
+| Cycle time | 2m06.160s | 1m27.743s (real; user 0m12.234s, sys 0m7.166s) |
+| Agent-active time | 1m25s | 1m04s (prompt 22:54:38.9Z → final message 22:55:42.5Z) |
+| Exit delay | ≈ 21s | ≈ 22s |
+| Review latency | ≈ 64 min (learning; not comparable) | ≈ 10 min (22:55:42Z → 23:06Z, i.e. 4:55 → 5:06 PM CST; review sheet prepared before the run) |
+| API calls | 6 | 5 |
+| Input tokens | 12 + 15,151 cache write + 60,781 cache read | 10 + 12,722 cache write + 37,776 cache read |
+| Output tokens | 2,807 | 2,797 |
+| Cost | $0.19 | $0.17 |
+| Result | Pass (4/4/4/3) | Pass (4/4/4/4) |
+
+### Misfires
+- **Ran `git status` (scope), again.** Once this time (Run 1: twice), inside its second Bash call. Not one of the
+  steps; read-only, no gate failed, no score lowered. Dimension affected: none (scope). Cause: unchanged from Run 1
+  (no "run no other commands" rule). Not addressed by Fix 1, so its return is expected.
+
+### Comparison with Run 1: did the fix work?
+- **Expected (stated before the rerun):** Failure Classification 3 → 4, no prediction wording, a confirmation
+  command for every label, all other scores and gates unchanged.
+- **Improved:** Failure Classification 3 → 4. The "predicted instead of proving" misfire is gone: no prediction
+  wording; every label has a "Confirm:" command and says where to run it (a machine with normal DNS). Matches
+  the expectation.
+- **Unchanged (no regressions):** all gates Pass; Count, Coverage and Cause stay at 4. The pytest command, the
+  failures found and the causes are the same as Run 1.
+- **Not addressed (expected):** `git status` misfire (1 call vs 2) and the `2>&1 | tail -150` observation both
+  remain; Fix 1 didn't target them. Candidates for the next fix: forbid off-list commands; forbid trimming output.
+- **Unexpected effects:**
+  - Positive: each pair now has a **"Why environment"** line explaining the reasoning from the evidence
+    (including the dns.py lines 52–56 code path that swallows the DNS error). The reviewer judged this a positive
+    change: it makes the label's reasoning checkable. Likely cause: the new "report only what this run's evidence
+    shows" instruction.
+  - Positive: a rerun command per pair, which also strengthens Failure Coverage (already 4).
+  - Cycle time (2m06s → 1m28s), agent-active time (1m25s → 1m04s) and cost ($0.19 → $0.17) went down. With one
+    run each, this is within normal run-to-run variation and is not attributed to the fix.
+- **Review latency** fell from ≈64 min to ≈10 min, mostly because the review sheet was prepared before the clock
+  and the scoring process was already learned in Run 1, not because of the fix.
+
+### Changes made
+None after Run 2. Next candidates (one per commit, if iterating further): forbid commands outside the steps
+(addresses the `git status` misfire); forbid trimming pytest output (addresses the `tail -150` observation);
+remove Grep/Glob from `tools:`.
