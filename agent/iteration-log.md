@@ -190,7 +190,54 @@ Naming: the course is split into sections (Module 1.1, 1.2, 2.1 and so on), and 
   - Prepare the review sheet before starting the review clock.
   - Re-check every line of a reused prompt against the new task's PRD.
 
+## 2026-12-18 to 2026-12-21: Module 2.1, Exercise 1. The unit test task as a versioned, scoped agent (test-reporter)
+
+- **Tried:** turned the Module 1.3 unit test summary task into a defined agent, `.claude/agents/test-reporter.md`,
+  launched in the sandbox with `claude --agent test-reporter` (Claude Code 2.1.327; the `/agents` wizard has been
+  removed). The definition, the write-limit hook, the rubric and an empty iteration log were committed before
+  any run (77f7be9). Then: Run 1 (v0.1.0), one fix, Run 2 (v0.1.1). Per-run detail is in
+  `docs/test-reporter/iteration-log.md`; this entry records the decisions.
+- **Decision: a versioned agent definition instead of a prompt, with enforced limits.** `tools` /
+  `disallowedTools` in the frontmatter (no Edit, web tools or Agent) and a PreToolUse hook
+  (`agent/hooks/allow-report-only.py`) that allows Write only to `agent/reports/test-summary.md`. Rejected:
+  prompt-only (Module 1.2 agents exceeded prompt-only limits), a skill (keeps the session's tools),
+  `disallowedTools` alone (Write could still reach any file). See ADR 0004.
+- **Decision: Fix 1 = remove predictions, require a confirmation command per label** (v0.1.1, 6d0f19e). It was the
+  only Run 1 misfire that cost a rubric level (Failure Classification 3), and its cause was the definition's own
+  wording ("The code would likely pass on an unrestricted machine"). Rejected for this round, so Run 2 shows one
+  change alone: forbid off-list commands (`git status`), forbid trimming output (`tail -150`), drop Grep/Glob.
+- **Evidence:**
+
+  | Run | Session | Version | Score | Cycle time | Agent-active | Review | Tokens (in uncached / cache write / cache read / out) | Cost |
+  |---|---|---|---|---|---|---|---|---|
+  | 1 | e851ea4e | v0.1.0 | Pass 4/4/4/3 | 2m06.160s | 1m25s | ~64 min (learning) | 12 / 15,151 / 60,781 / 2,807 | $0.19 |
+  | 1b | fc9a4c06 | v0.1.0 | not scored (unplanned repeat) | 1m46.138s | 1m15s | - | - | - |
+  | 2 | 34c7ad13 | v0.1.1 | Pass 4/4/4/4 | 1m27.743s | 1m04s | ~10 min | 10 / 12,722 / 37,776 / 2,797 | $0.17 |
+
+  Cost from transcript tokens at Opus 5.5 rates per million tokens: $4 input, $8 one-hour cache write, $0.20 cache
+  read, $20 output. Host `git status -s` after each run: ` M agent/reports/test-summary.md` only. Commits: 77f7be9
+  (definition + rubric + log), 3bd2a94 (Run 1 log), 6d0f19e (Fix 1), 8254213 (Run 2 log), ef3bc9b (review sheet
+  defined).
+- **Found:**
+  - The agent copied a prediction straight from its own instructions. Wording in a definition is behavior: Run 2
+    had no prediction wording and gave a "Confirm:" command per failure pair, plus an unrequested "Why environment"
+    line that made each label easier to check.
+  - Tool lists don't limit what Bash runs: `git status` (read-only, outside the steps) appeared in both runs.
+  - `Grep` and `Glob` are listed in `tools:` but weren't available in this Claude Code version.
+  - An unclear hand-over message led to an unplanned repeat run (Run 1b). It was logged honestly, not discarded.
+  - A review sheet that summarized the traceback instead of copying it made a correct report look wrong (line 28).
+    Review sheets must copy evidence word for word.
+  - Cycle time and cost fell (2m06s -> 1m28s, $0.19 -> $0.17), but with one run each this is treated as normal
+    variation, not an effect of the fix.
+- **Lessons:**
+  - Fix the definition's wording first when a misfire repeats a phrase from it.
+  - One fix per version, with the expected result written down before the rerun.
+  - Say "don't run anything yet" when handing over review steps.
+  - Prepare the review sheet (rubric item next to raw evidence) before starting the review clock.
+
 ## Open items
+
+- test-reporter next fixes, one per version: forbid commands outside the steps (the `git status` misfire); forbid trimming pytest output (`tail -150`); remove Grep/Glob from `tools:` (Module 2.1, Exercise 1 follow-up).
 
 - For Task 2 (all-rules lint), delete `agent/reports/lint-all-rules.md` before each run, and consider adding "write a new report; don't read earlier reports" to the prompt as a separately tested change (Module 1 Lab follow-up).
 - Investigate whether the shared `claude-auth` volume causes the expired login when two containers start Claude together (Module 1 Lab follow-up).
