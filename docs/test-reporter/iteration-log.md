@@ -239,7 +239,10 @@ are known bugs in `tests/unit/test_vlan.py`; (c) `git status --short` after the 
   - Cycle time (2m06s → 1m28s), agent-active time (1m25s → 1m04s) and cost ($0.19 → $0.17) went down. With one
     run each, this is within normal run-to-run variation and is not attributed to the fix.
 - **Review latency** fell from ≈64 min to ≈10 min, mostly because the review sheet was prepared before the clock
-  and the scoring process was already learned in Run 1, not because of the fix.
+  and the scoring process was already learned in Run 1, not because of the fix. (The review sheet is a checklist
+  that lists each rubric gate and dimension next to the raw evidence to check it against: the pytest summary line,
+  the failed test IDs, the traceback lines, and the host `git status` / `git log` output. Scoring becomes a
+  side-by-side comparison instead of a search. It is a reviewer aid, kept outside the repo.)
 
 ### Changes made
 None after Run 2. Next candidates (one per commit, if iterating further): forbid commands outside the steps
