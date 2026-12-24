@@ -24,7 +24,8 @@ COURSE_PATHS = ["setup.md", "Dockerfile.agent", ".gitattributes", "agent-smoke-t
                 "docs/prd.md", "docs/rubric.md", "docs/iteration-log.md",  # Module 1.3, Exercise 1
                 "docs/lint-all-rules/prd.md", "docs/lint-all-rules/rubric.md",
                 "docs/lint-all-rules/iteration-log.md",  # Module 1 Lab
-                ".claude/agents/test-reporter.md", "docs/test-reporter"]  # Module 2.1, Exercise 1
+                ".claude/agents/test-reporter.md", "docs/test-reporter",  # Module 2.1, Exercise 1
+                ".claude/agents/doc-drift-reviewer.md", "docs/doc-drift", "docs/doc-drift-plans"]  # Module 2.2, Exercise 1
 REQUIRED_FILES = [
     "Dockerfile.agent",
     "setup.md",

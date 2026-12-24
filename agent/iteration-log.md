@@ -235,8 +235,28 @@ Naming: the course is split into sections (Module 1.1, 1.2, 2.1 and so on), and 
   - Say "don't run anything yet" when handing over review steps.
   - Prepare the review sheet (rubric item next to raw evidence) before starting the review clock.
 
+## 2026-12-22 to 2026-12-24: Module 2.2, Exercise 1. Managed multi-phase run with context boundaries (doc-drift-reviewer)
+
+- **Tried:** a new report-only agent, `doc-drift-reviewer` (9da7b76), checked the `>>>` examples in 3 user-guide pages
+  against the code in 3 phases (Compare, Verify, Prioritize) with one requirement change at the Phase 1/2 boundary
+  (High/Medium/Low retired; only run-proven findings count: Breaks / Wrong output / Withdrawn). Plans: 27f7bd7.
+  Techniques: boundary B1 (at the change), saved summary S1 (end of Phase 2), boundary B2 (before ranking).
+- **Evidence:** full write-up, timeline, scores and scoring guide in `docs/doc-drift-plans/iteration-log.md`.
+  Snapshots 3018d06 (Phase 1) and 0047df8 (Phase 2); summary and fix plan 3a657a9. Session eecdaf9b: 161.0 min,
+  5 prompts, 37 API calls, 2,614,457 tokens in, 55,683 out, $3.33. Context peaked at 13%; compaction not needed.
+  Independent doctest of the 3 pages matched the agent's baseline (2/3, 1/10, 2/12). Scores: Accuracy 4, Task
+  adherence 4, Coherence 4, scoped to a session at 13% context.
+- **Decisions:** a boundary in the same session over a fresh-context handoff (a new session would never see the old
+  ratings, so it couldn't drift back to them); a saved summary over compaction (a summary can be checked before use);
+  plans stored in `docs/doc-drift-plans/`, outside the hook's write scope, so the agent can't edit them.
+- **Misfires:** my multi-line terminal paste lost the Phase 1 header, goal and 2 of 3 pages (the agent flagged it);
+  the agent definition named `fix-plan.md` as an example and previewed Phase 3 (the agent didn't act on it).
+- **Changed / next time:** give each phase brief as a file the agent reads instead of pasting it; search an agent
+  definition for future file names as well as the planned change's words; test a larger scope at 20/40/60% context.
+
 ## Open items
 
+- doc-drift-reviewer: deliver phase briefs as files; a larger-scope run to find where boundaries and summaries fail as the window fills (Module 2.2, Exercise 1 follow-up). The 9 fixes in `docs/doc-drift/fix-plan.md` are candidate doc PRs.
 - test-reporter next fixes, one per version: forbid commands outside the steps (the `git status` misfire); forbid trimming pytest output (`tail -150`); remove Grep/Glob from `tools:` (Module 2.1, Exercise 1 follow-up).
 
 - For Task 2 (all-rules lint), delete `agent/reports/lint-all-rules.md` before each run, and consider adding "write a new report; don't read earlier reports" to the prompt as a separately tested change (Module 1 Lab follow-up).
